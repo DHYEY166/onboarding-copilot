@@ -1,0 +1,2 @@
+{ "title": "Ridgeline Freight: Lane Performance", "entity": "Loads", "lane": "Lane", "spend": "Linehaul spend (USD)",
+  "status_labels": { "booked": "Booked", "in_transit": "In Transit", "delivered": "DLVD", "exception": "Exception" } }

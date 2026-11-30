@@ -1,0 +1,14 @@
+{
+  "name": "Acme Shipment (target)",
+  "fields": [
+    { "name": "shipment_id", "type": "string", "required": true, "notes": "Unique load identifier" },
+    { "name": "pickup_date", "type": "date", "required": true, "notes": "ISO YYYY-MM-DD" },
+    { "name": "delivery_date", "type": "date", "required": false, "notes": "ISO YYYY-MM-DD, empty if not delivered" },
+    { "name": "origin_city", "type": "string", "required": true, "notes": "" },
+    { "name": "destination_city", "type": "string", "required": true, "notes": "" },
+    { "name": "weight_kg", "type": "number", "required": true, "notes": "> 0, kilograms" },
+    { "name": "freight_cost_usd", "type": "number", "required": true, "notes": ">= 0, US dollars" },
+    { "name": "carrier", "type": "string", "required": true, "notes": "" },
+    { "name": "status", "type": "enum", "required": true, "values": ["booked", "in_transit", "delivered", "exception"], "notes": "" }
+  ]
+}

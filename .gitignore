@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+/.pnp
+.pnp.*
+.yarn/*
+
+# builds
+/.next/
+/out/
+/build
+/coverage
+.output
+.eve
+*.tsbuildinfo
+next-env.d.ts
+lib/runner-bundle.ts
+
+# secrets and local config
+.env*
+.vercel
+*.pem
+
+# misc
+.DS_Store
+npm-debug.log*

@@ -1,0 +1,14 @@
+{
+  "mappings": [
+    { "source": "Shpmt #", "target": "shipment_id", "transform": { "op": "copy" }, "description": "Copy as-is.", "confidence": 0.97, "reason": "Values look like RF-#### load IDs." },
+    { "source": "dt", "target": "pickup_date", "transform": { "op": "parse_date" }, "description": "Parse 3 date formats (ISO, MM/DD/YYYY, '2 Mar 2026') to ISO.", "confidence": 0.62, "reason": "'dt' could be pickup or booking date; it is always earlier than del_dt, so pickup is likely. US vs EU day order is assumed MM/DD." },
+    { "source": "del_dt", "target": "delivery_date", "transform": { "op": "parse_date" }, "description": "Parse to ISO; empty means not delivered yet.", "confidence": 0.9, "reason": "Only filled when status is delivered." },
+    { "source": "loc", "target": "origin_city", "transform": { "op": "json_extract", "path": "from.city" }, "description": "Read from.city out of the JSON in this column.", "confidence": 0.88, "reason": "JSON keys 'from'/'to' each hold a city." },
+    { "source": "loc", "target": "destination_city", "transform": { "op": "json_extract", "path": "to.city" }, "description": "Read to.city out of the JSON in this column.", "confidence": 0.88, "reason": "JSON keys 'from'/'to' each hold a city." },
+    { "source": "wt", "target": "weight_kg", "transform": { "op": "parse_weight", "default_unit": "lb" }, "description": "Strip commas; convert lb to kg. Unitless values assumed lb.", "confidence": 0.55, "reason": "Call says 'all pounds' (line 10) but Calgary enters kilos (line 16). Unit for unitless values is a guess." },
+    { "source": "amt", "target": "freight_cost_usd", "transform": { "op": "parse_money", "cad_to_usd": null }, "description": "Strip $ and commas. CAD amounts need an FX rate before they can be converted.", "confidence": 0.6, "reason": "Some values are prefixed CAD (line 17). No FX rate was given." },
+    { "source": "carrier_nm", "target": "carrier", "transform": { "op": "copy" }, "description": "Copy as-is.", "confidence": 0.95, "reason": "Carrier company names." },
+    { "source": "stat", "target": "status", "transform": { "op": "value_map", "map": { "dlvd": "delivered", "delivered": "delivered", "in transit": "in_transit", "in-transit": "in_transit", "booked": "booked", "exc": "exception", "exception": "exception" } }, "description": "Normalise depot spellings to 4 status values.", "confidence": 0.82, "reason": "Depots type statuses differently (line 15)." },
+    { "source": "notes", "target": null, "transform": { "op": "copy" }, "description": "Not mapped (dropped).", "confidence": 0.9, "reason": "No target field; contains end-customer names (line 22), so it should not be copied." }
+  ]
+}

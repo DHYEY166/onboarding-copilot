@@ -1,0 +1,198 @@
+"use client";
+import { useMemo, useState } from "react";
+import { Discovery, Mapping, MappingProposal, TARGET_FIELDS, Terms, TargetRow } from "@/lib/schema";
+import { THRESHOLD, applyMappings, flagReasons, parseCsv, profile, renderCode } from "@/lib/transform";
+
+type Fixtures = { step1: Discovery; step2: { mappings: Mapping[] }; step3: Terms };
+type Status = "idle" | "loading" | "done" | "error";
+type SchemaFile = { name: string; fields: { name: string; type: string; required: boolean }[] };
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Saved mode returns the fixture; live mode calls the API route (errors surface per step). */
+async function run<T>(saved: boolean, fixture: T, url: string, body: unknown, parse: (x: unknown) => T): Promise<T> {
+  if (saved) { await wait(400); return fixture; }
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+  return parse(json);
+}
+
+function StepHeader(p: { n: number; title: string; saved: boolean; setSaved: (v: boolean) => void; status: Status; error?: string; onRun: () => void; runLabel: string; disabled?: boolean }) {
+  return (
+    <div className="stephead">
+      <h2><span className="num">{p.n}</span>{p.title}</h2>
+      <div className="row">
+        <label className="toggle"><input type="checkbox" checked={p.saved} onChange={(e) => p.setSaved(e.target.checked)} /> Use saved result</label>
+        <button onClick={p.onRun} disabled={p.status === "loading" || p.disabled}>{p.status === "loading" ? "Working…" : p.runLabel}</button>
+      </div>
+      {p.status === "error" && <p className="error">Failed: {p.error}. Tick “Use saved result” to continue the demo.</p>}
+    </div>
+  );
+}
+
+export default function Copilot({ transcript, csv, schema, fixtures }: { transcript: string; csv: string; schema: SchemaFile; fixtures: Fixtures }) {
+  const rows = useMemo(() => parseCsv(csv), [csv]);
+  const prof = useMemo(() => profile(rows), [rows]);
+  const lines = transcript.split("\n");
+
+  // Step 1
+  const [s1Saved, setS1Saved] = useState(true);
+  const [s1, setS1] = useState<{ status: Status; data?: Discovery; error?: string }>({ status: "idle" });
+  const runStep1 = async () => {
+    setS1({ status: "loading" });
+    try { setS1({ status: "done", data: await run(s1Saved, fixtures.step1, "/api/discovery", { transcript }, (x) => Discovery.parse(x)) }); }
+    catch (e) { setS1({ status: "error", error: (e as Error).message }); }
+  };
+
+  // Step 2
+  const [s2Saved, setS2Saved] = useState(true);
+  const [s2, setS2] = useState<{ status: Status; mappings?: Mapping[]; error?: string }>({ status: "idle" });
+  const [approved, setApproved] = useState<Record<number, boolean>>({});
+  type Applied = ReturnType<typeof applyMappings> & { ranIn: "sandbox" | "in-process" | "browser"; fallbackReason?: string; ms?: number };
+  const [applied, setApplied] = useState<Applied | null>(null);
+  const [applying, setApplying] = useState(false);
+  /** Transform runs server-side in Vercel Sandbox; falls back to in-process, then to the browser. */
+  const applyNow = async () => {
+    setApplying(true);
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 35_000);
+      const res = await fetch("/api/transform", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mappings: s2.mappings }), signal: ctl.signal });
+      clearTimeout(t);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setApplied(await res.json());
+    } catch (e) {
+      setApplied({ ...applyMappings(rows, s2.mappings!), ranIn: "browser", fallbackReason: (e as Error).message });
+    } finally { setApplying(false); }
+  };
+  const runStep2 = async () => {
+    setS2({ status: "loading" }); setApproved({}); setApplied(null);
+    try {
+      const data = await run(s2Saved, fixtures.step2, "/api/mapping", { csv, schema }, (x) => MappingProposal.parse(x));
+      setS2({ status: "done", mappings: data.mappings });
+    } catch (e) { setS2({ status: "error", error: (e as Error).message }); }
+  };
+  const flags = (s2.mappings ?? []).map((m) => flagReasons(m, prof.find((p) => p.column === m.source)));
+  const pending = flags.filter((f, i) => f.length && !approved[i]).length;
+  const edit = (i: number, m: Mapping) => {
+    setS2((s) => ({ ...s, mappings: s.mappings!.map((x, j) => (j === i ? m : x)) }));
+    setApproved((a) => ({ ...a, [i]: true })); setApplied(null);
+  };
+
+  // Step 3
+  const [s3Saved, setS3Saved] = useState(true);
+  const [s3, setS3] = useState<{ status: Status; terms?: Terms; error?: string }>({ status: "idle" });
+  const runStep3 = async () => {
+    setS3({ status: "loading" });
+    try { setS3({ status: "done", terms: await run(s3Saved, fixtures.step3, "/api/terms", { discovery: s1.data ?? fixtures.step1 }, (x) => Terms.parse(x)) }); }
+    catch (e) { setS3({ status: "error", error: (e as Error).message }); }
+  };
+  const valid = (applied?.results ?? []).filter((r) => !r.errors.length).map((r) => r.after as TargetRow);
+
+  return (
+    <main>
+      <header>
+        <h1>Customer Onboarding Copilot</h1>
+        <p className="muted">Discovery → Integration → Demo. The AI reads and proposes; code transforms and validates; a human approves anything uncertain. All data is fictional.</p>
+      </header>
+
+      <section>
+        <StepHeader n={1} title="Discovery: gap finder" saved={s1Saved} setSaved={setS1Saved} status={s1.status} error={s1.error} onRun={runStep1} runLabel="Find gaps" />
+        <details><summary>Call transcript ({lines.length} lines)</summary>
+          <ol className="transcript">{lines.map((l, i) => <li key={i}>{l}</li>)}</ol>
+        </details>
+        {s1.data && (
+          <div className="grid3">
+            <div><h3>Requirements</h3>{s1.data.requirements.map((r) => (
+              <div className="card" key={r.id}><b>{r.id}</b> <span className={`pill ${r.priority}`}>{r.priority}</span> {r.description} <span className="cite">L{r.lines.join(", L")}</span></div>))}</div>
+            <div><h3>Ambiguities → questions</h3>{s1.data.ambiguities.map((a) => (
+              <div className={`card ${a.type}`} key={a.id}><b>{a.id}</b> <span className="pill">{a.type.replace("_", " ")}</span> {a.point}
+                <div className="muted">Why: {a.why_it_matters}</div><div className="q">Ask: “{a.question}”</div> <span className="cite">L{a.lines.join(", L")}</span></div>))}</div>
+            <div><h3>Risks</h3>{s1.data.risks.map((k) => (
+              <div className="card" key={k.id}><b>{k.id}</b> <span className={`pill sev-${k.severity}`}>{k.severity}</span> {k.description} <span className="cite">L{k.lines.join(", L")}</span></div>))}</div>
+          </div>
+        )}
+      </section>
+
+      <section>
+        <StepHeader n={2} title="Integration: schema mapper" saved={s2Saved} setSaved={setS2Saved} status={s2.status} error={s2.error} onRun={runStep2} runLabel="Propose mapping" />
+        <p className="muted">Input: <code>ridgeline_export.csv</code> ({rows.length} rows, {prof.length} columns) → target <code>{schema.name}</code> ({schema.fields.length} fields). Flag rule (code): confidence &lt; <b>{THRESHOLD}</b>, &gt;10% empty, or nested JSON.</p>
+        {s2.mappings && (<>
+          <table>
+            <thead><tr><th>Source</th><th>Target</th><th>Transform</th><th>Confidence</th><th>Reason</th><th>Review</th></tr></thead>
+            <tbody>{s2.mappings.map((m, i) => (
+              <tr key={i} className={flags[i].length ? (approved[i] ? "ok" : "flag") : ""}>
+                <td><code>{m.source}</code></td>
+                <td>{flags[i].length ? (
+                  <select value={m.target ?? ""} onChange={(e) => edit(i, { ...m, target: (e.target.value || null) as Mapping["target"] })}>
+                    <option value="">(drop)</option>{TARGET_FIELDS.map((f) => <option key={f}>{f}</option>)}
+                  </select>) : <code>{m.target ?? "(drop)"}</code>}</td>
+                <td>{m.description}
+                  {flags[i].length > 0 && m.transform.op === "parse_weight" && (
+                    <div>Unitless values are: <select value={m.transform.default_unit} onChange={(e) => edit(i, { ...m, transform: { op: "parse_weight", default_unit: e.target.value as "lb" | "kg" } })}><option>lb</option><option>kg</option></select></div>)}
+                  {flags[i].length > 0 && m.transform.op === "parse_money" && (
+                    <div>CAD→USD rate: <input type="number" step="0.01" placeholder="none" value={m.transform.cad_to_usd ?? ""} onChange={(e) => edit(i, { ...m, transform: { op: "parse_money", cad_to_usd: e.target.value ? Number(e.target.value) : null } })} /></div>)}
+                </td>
+                <td><b>{m.confidence.toFixed(2)}</b></td>
+                <td className="small">{m.reason}{flags[i].length > 0 && <div className="flagtxt">⚑ {flags[i].join("; ")}</div>}</td>
+                <td>{flags[i].length ? (approved[i] ? <span className="okTxt">✓ approved</span> : <button className="small" onClick={() => setApproved((a) => ({ ...a, [i]: true }))}>Approve</button>) : <span className="muted">auto</span>}</td>
+              </tr>))}</tbody>
+          </table>
+          <details><summary>Transform code (runs as code, not by the AI)</summary><pre>{renderCode(s2.mappings)}</pre></details>
+          <div className="row">
+            <button className="primary" disabled={pending > 0 || applying} onClick={applyNow}>{applying ? "Running transform…" : `Apply mapping to ${rows.length} rows`}</button>
+            <span className={pending ? "flagtxt" : "okTxt"}>{pending ? `${pending} flagged mapping(s) waiting for approval` : "All flagged mappings approved"}</span>
+          </div>
+        </>)}
+        {applied && (<>
+          <p>{applied.ranIn === "sandbox"
+            ? <span className="badge sb">Ran in Vercel Sandbox{applied.ms ? ` · ${(applied.ms / 1000).toFixed(1)}s` : ""}</span>
+            : <span className="badge fb" title={applied.fallbackReason}>Ran {applied.ranIn} (fallback{applied.fallbackReason ? `: ${applied.fallbackReason.slice(0, 80)}` : ""})</span>}</p>
+          <p><b>{rows.length - applied.failed}</b> rows valid, <b className="flagtxt">{applied.failed}</b> rows fail validation.</p>
+          {applied.topReasons.length > 0 && <ul className="small">{applied.topReasons.map(([r, n]) => <li key={r}>{n} × {r}</li>)}</ul>}
+          <h3>Before / after (first 5 rows)</h3>
+          <div className="scroll"><table className="small">
+            <thead><tr><th>Before (raw)</th><th>After (target)</th><th>Errors</th></tr></thead>
+            <tbody>{applied.results.slice(0, 5).map((r, i) => (
+              <tr key={i}><td><pre>{JSON.stringify(r.before, null, 1)}</pre></td><td><pre>{JSON.stringify(r.after, null, 1)}</pre></td><td className="flagtxt">{r.errors.join("; ") || "✓"}</td></tr>))}</tbody>
+          </table></div>
+        </>)}
+      </section>
+
+      <section>
+        <StepHeader n={3} title="Demo: customer dashboard" saved={s3Saved} setSaved={setS3Saved} status={s3.status} error={s3.error} onRun={runStep3} runLabel="Build dashboard" disabled={!applied} />
+        {!applied && <p className="muted">Apply the approved mapping in Step 2 first.</p>}
+        {applied && s3.terms && <Dashboard rows={valid} terms={s3.terms} />}
+      </section>
+    </main>
+  );
+}
+
+function Dashboard({ rows, terms }: { rows: TargetRow[]; terms: Terms }) {
+  const lanes = new Map<string, { n: number; spend: number }>();
+  for (const r of rows) {
+    const k = `${r.origin_city} → ${r.destination_city}`;
+    const v = lanes.get(k) ?? { n: 0, spend: 0 };
+    lanes.set(k, { n: v.n + 1, spend: v.spend + r.freight_cost_usd });
+  }
+  const top = [...lanes.entries()].sort((a, b) => b[1].spend - a[1].spend).slice(0, 8);
+  const max = Math.max(1, ...top.map(([, v]) => v.spend));
+  const byStatus = rows.reduce<Record<string, number>>((a, r) => ({ ...a, [r.status]: (a[r.status] ?? 0) + 1 }), {});
+  const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  return (
+    <div className="dash">
+      <h3>{terms.title}</h3>
+      <div className="row">{Object.entries(byStatus).map(([s, n]) => <div className="kpi" key={s}><b>{n}</b><span>{terms.status_labels[s] ?? s} {terms.entity}</span></div>)}</div>
+      <h4>{terms.spend} by {terms.lane} (top 8)</h4>
+      <svg width="100%" viewBox={`0 0 600 ${top.length * 28}`} role="img" aria-label="spend by lane">
+        {top.map(([k, v], i) => (<g key={k} transform={`translate(0 ${i * 28})`}>
+          <text x="0" y="17" fontSize="12">{k}</text>
+          <rect x="190" y="4" height="18" width={(v.spend / max) * 330} fill="#2563eb" rx="3" />
+          <text x={196 + (v.spend / max) * 330} y="17" fontSize="12">{usd(v.spend)}</text></g>))}
+      </svg>
+      <table className="small"><thead><tr><th>{terms.lane}</th><th>{terms.entity}</th><th>{terms.spend}</th></tr></thead>
+        <tbody>{[...lanes.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v.n}</td><td>{usd(v.spend)}</td></tr>)}</tbody></table>
+      <p className="muted small">Built only from the {rows.length} {terms.entity.toLowerCase()} that passed validation.</p>
+    </div>
+  );
+}

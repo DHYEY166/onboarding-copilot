@@ -1,0 +1,18 @@
+import { readFileSync } from "node:fs";
+import { Discovery, MappingProposal, Terms } from "../lib/schema";
+import { applyMappings, flagReasons, parseCsv, profile } from "../lib/transform";
+const j = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+Discovery.parse(j("fixtures/step1-discovery.json"));
+Terms.parse(j("fixtures/step3-terms.json"));
+const { mappings } = MappingProposal.parse(j("fixtures/step2-mapping.json"));
+const rows = parseCsv(readFileSync("data/ridgeline_export.csv", "utf8"));
+const prof = profile(rows);
+const flagged = mappings.filter((m) => flagReasons(m, prof.find((p) => p.column === m.source)).length);
+console.log("rows", rows.length, "flagged", flagged.map((m) => `${m.source}->${m.target}`));
+const r = applyMappings(rows, mappings);
+console.log("failed (as proposed)", r.failed, r.topReasons);
+const edited = mappings.map((m) => m.transform.op === "parse_money" ? { ...m, transform: { op: "parse_money" as const, cad_to_usd: 0.73 } } : m);
+const r2 = applyMappings(rows, edited);
+console.log("failed (with FX 0.73)", r2.failed, r2.topReasons);
+console.log(JSON.stringify(r2.results[1].after));
+if (flagged.length < 3) throw new Error("need >=3 flags");
