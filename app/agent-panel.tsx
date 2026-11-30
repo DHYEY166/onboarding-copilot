@@ -17,7 +17,7 @@ export default function AgentPanel({ onMappings, onError }: { onMappings: (m: Ma
   const pending = openInteractions(agent.view).filter((i) => i.request.kind === "approval" && i.answer === undefined);
 
   // Surface the agent's proposed mappings in the mapping table as soon as apply_mapping has input.
-  const applyInput = tools.find((p) => p.type === "tool" && p.name === "apply_mapping" && p.input)?.input;
+  const applyInput = [...tools].reverse().find((p) => p.type === "tool" && p.name === "apply_mapping" && p.input)?.input;
   useEffect(() => {
     const parsed = MappingProposal.safeParse(applyInput);
     if (parsed.success) onMappings(parsed.data.mappings);
