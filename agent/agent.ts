@@ -1,5 +1,6 @@
 import { defineAgent } from "eve";
+import { MODEL } from "../lib/config";
 
 export default defineAgent({
-  model: "anthropic/claude-sonnet-4.6",
+  model: MODEL,
 });
