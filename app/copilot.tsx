@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import AgentPanel from "./agent-panel";
 import { Discovery, Mapping, MappingProposal, TARGET_FIELDS, Terms, TargetRow } from "@/lib/schema";
 import { THRESHOLD, applyMappings, flagReasons, parseCsv, profile, renderCode } from "@/lib/transform";
 
@@ -72,6 +73,8 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
       setS2({ status: "done", mappings: data.mappings });
     } catch (e) { setS2({ status: "error", error: (e as Error).message }); }
   };
+  const onAgentMappings = useCallback((mappings: Mapping[]) => { setS2({ status: "done", mappings }); setApproved({}); setApplied(null); }, []);
+  const onAgentError = useCallback((error: string) => setS2((s) => (s.mappings ? s : { status: "error", error: `eve agent: ${error}` })), []);
   const flags = (s2.mappings ?? []).map((m) => flagReasons(m, prof.find((p) => p.column === m.source)));
   const pending = flags.filter((f, i) => f.length && !approved[i]).length;
   const edit = (i: number, m: Mapping) => {
@@ -115,7 +118,8 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
       </section>
 
       <section>
-        <StepHeader n={2} title="Integration: schema mapper" saved={s2Saved} setSaved={setS2Saved} status={s2.status} error={s2.error} onRun={runStep2} runLabel="Propose mapping" />
+        <StepHeader n={2} title="Integration: schema mapper" saved={s2Saved} setSaved={(v) => { setS2Saved(v); setS2({ status: "idle" }); setApplied(null); }} status={s2.status} error={s2.error} onRun={runStep2} runLabel="Propose mapping" disabled={!s2Saved} />
+        {!s2Saved && <AgentPanel onMappings={onAgentMappings} onError={onAgentError} />}
         <p className="muted">Input: <code>ridgeline_export.csv</code> ({rows.length} rows, {prof.length} columns) → target <code>{schema.name}</code> ({schema.fields.length} fields). Flag rule (code): confidence &lt; <b>{THRESHOLD}</b>, &gt;10% empty, or nested JSON.</p>
         {s2.mappings && (<>
           <table>
