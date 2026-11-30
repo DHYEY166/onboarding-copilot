@@ -3,18 +3,20 @@
 Live: https://onboarding-copilot-dvdesai06-5890s-projects.vercel.app
 Repo: https://github.com/DHYEY166/onboarding-copilot
 
-Keep every "Use saved result" box ticked (default). Untick only if the wifi is good and you want to show live AI.
+Event tools used: **eve** (agent + approval), **AI Gateway** (Claude Opus 5.5, Haiku fallback), **Vercel Sandbox** (isolated transform). All deployed on Vercel (Next.js). Not used: Workflow, Board, deepsec.
+
+The app is a 3-screen wizard (Discovery → Integration → Dashboard). Keep every "Use saved result" box ticked (default). The step bar at the top is clickable if you need to jump back.
 
 | Time | Click | Say |
 |---|---|---|
-| 0:00 | (page open, scroll to Step 1) | "I'm a forward deployed engineer. My job is getting a customer from a messy call to a working demo." |
-| 0:05 | Step 1 → **Find gaps** | "Here's a discovery call with a logistics customer. The AI pulls out requirements, risks, and the questions I should ask, and every item cites the transcript line." |
-| 0:15 | Point at the purple **never stated** card (A3) and the red **contradiction** card (A1) | "It caught that they want on-time performance but never told us the promised delivery date, and that 'all weights are pounds' contradicts 'Calgary enters kilos'." |
-| 0:22 | Step 2 → **Propose mapping** | "Here's their messy export: cryptic columns, three date formats, CAD and USD, JSON stuffed in a column. The AI proposes a mapping with confidence scores." |
-| 0:30 | Point at the orange rows and the disabled **Apply** button | "Code flags anything uncertain, below 0.8 or messy data, and Apply stays locked until I decide. In live mode this is the eve agent pausing itself for my approval." |
-| 0:38 | Type **0.73** in the CAD→USD box, click **Approve** on the rest, then **Apply mapping** | "I make the judgment calls, like the exchange rate. The transform runs as real code in an isolated Vercel Sandbox, not the AI guessing row by row." |
-| 0:47 | Point at the **Ran in Vercel Sandbox** badge, valid/failed counts, before/after rows | "36 rows clean, 14 fail validation, and it tells me exactly why." |
-| 0:52 | Step 3 → **Build dashboard** | "And the customer gets a dashboard in their own words: loads, lanes, linehaul spend." |
+| 0:00 | (Screen 1 open) | "I'm a forward deployed engineer. My job is getting a customer from a messy call to a working demo. I built this on three of tonight's tools: eve, AI Gateway and Vercel Sandbox." |
+| 0:07 | **Find gaps** | "Step 1 is one structured call to Claude Opus through **AI Gateway**. It pulls out requirements, risks and the questions I should ask, and every item cites the transcript." |
+| 0:15 | Point at the violet **never stated** card and the red **contradiction** card | "They want on-time performance but never gave us a promised delivery date, and 'all pounds' contradicts 'Calgary enters kilos'." |
+| 0:21 | **Continue to Integration →**, then **Propose mapping** | "Step 2 is an **eve** agent. It profiles their messy export with its own tools and proposes a column mapping." |
+| 0:29 | Point at the orange flagged rows and the locked **Apply** button | "Code flags anything uncertain, and eve's approval step pauses the agent until I decide. It can't touch the data on its own." |
+| 0:36 | Type **0.73** in the CAD→USD box, click **Approve** on the rest, then **Apply mapping** | "I make the judgment calls. Then the transform runs as real code inside a **Vercel Sandbox**, an isolated machine, not the AI guessing row by row." |
+| 0:45 | Point at the **Ran in Vercel Sandbox** badge, the counts and the green **✓ valid** rows | "36 rows are clean and 14 fail validation, and it tells me exactly why." |
+| 0:51 | **Continue to Dashboard →**, then **Build dashboard** | "And the customer gets a dashboard in their own words, all deployed on Vercel." |
 | 0:57 | — | "AI does the grunt work. The human does the judgment." |
 
 Backup: if anything live fails, tick "Use saved result" on that step and click its button again.

@@ -96,6 +96,15 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
     try { setS3({ status: "done", terms: await run(s3Saved && sampleText, fixtures.step3, "/api/terms", { transcript: text, discovery: s1.data ?? fixtures.step1 }, (x) => Terms.parse(x)) }); }
     catch (e) { setS3({ status: "error", error: (e as Error).message }); }
   };
+  // Wizard: one step on screen at a time; every step stays mounted so state is preserved.
+  const [view, setView] = useState(1);
+  const go = (n: number) => { setView(n); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const Nav = ({ back, next, nextLabel, ready, hint }: { back?: number; next?: number; nextLabel?: string; ready?: boolean; hint?: string }) => (
+    <div className="wizardnav">
+      {back ? <button className="ghost" onClick={() => go(back)}>← Back</button> : <span />}
+      {next ? <div className="navright">{!ready && hint && <span className="muted small">{hint}</span>}<button className={`cta${ready ? " ready" : ""}`} disabled={!ready} onClick={() => go(next)}>{nextLabel} →</button></div> : <span />}
+    </div>
+  );
   const valid = (applied?.results ?? []).filter((r) => !r.errors.length).map((r) => r.after as TargetRow);
 
   return (
@@ -111,8 +120,8 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
             { n: 2, label: "Integration", sub: s2.mappings && !applied ? (pending ? `${pending} awaiting approval` : "Ready to apply") : "Map & validate", done: !!applied, busy: s2.status === "loading" || applying },
             { n: 3, label: "Dashboard", sub: "In their language", done: !!(applied && s3.terms), busy: s3.status === "loading" },
           ].map((st, i, all) => {
-            const active = !st.done && all.slice(0, i).every((x) => x.done);
-            return <li key={st.n} className={st.done ? "done" : active ? "active" : ""}>
+            void all; void i;
+            return <li key={st.n} role="button" tabIndex={0} onClick={() => go(st.n)} onKeyDown={(e) => { if (e.key === "Enter") go(st.n); }} className={[st.done ? "done" : "", view === st.n ? "active" : ""].join(" ")}>
               <span className="dot">{st.done ? "✓" : st.n}</span>
               <span><b>{st.label}</b><small>{st.busy ? "Working…" : st.done ? "Complete" : st.sub}</small></span>
             </li>;
@@ -120,7 +129,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
         </ol>
       </header>
 
-      <section>
+      <section className={`screen${view === 1 ? " on" : ""}`}>
         <StepHeader n={1} title="Discovery: gap finder" saved={s1Saved} setSaved={setS1Saved} status={s1.status} error={s1.error} onRun={runStep1} runLabel="Find gaps" />
         <div className="row">
           <button className="small" onClick={() => { setText(transcript); setS1({ status: "idle" }); }}>Load sample transcript</button>
@@ -144,9 +153,10 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
               <div className="card" key={k.id}><b>{k.id}</b> <span className={`pill sev-${k.severity}`}>{k.severity}</span> {k.description} <span className="cite">L{k.lines.join(", L")}</span></div>))}</div>
           </div>
         )}
+        <Nav next={2} nextLabel="Continue to Integration" ready={!!s1.data} hint="Run “Find gaps” first, or jump ahead with the steps above." />
       </section>
 
-      <section>
+      <section className={`screen${view === 2 ? " on" : ""}`}>
         <StepHeader n={2} title="Integration: schema mapper" saved={s2Saved} setSaved={(v) => { setS2Saved(v); setS2({ status: "idle" }); setApplied(null); }} status={s2.status} error={s2.error} onRun={runStep2} runLabel="Propose mapping" disabled={!s2Saved || !sampleData} />
         {(!s2Saved || !sampleData) && rows.length > 0 && <AgentPanel key={data.text.length + data.name} data={sampleData ? undefined : data.text} onMappings={onAgentMappings} onError={onAgentError} />}
         <div className="row">
@@ -193,15 +203,17 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
           <div className="scroll"><table className="small">
             <thead><tr><th>Before (raw)</th><th>After (target)</th><th>Errors</th></tr></thead>
             <tbody>{applied.results.slice(0, 5).map((r, i) => (
-              <tr key={i}><td><pre>{JSON.stringify(r.before, null, 1)}</pre></td><td><pre>{JSON.stringify(r.after, null, 1)}</pre></td><td className="flagtxt">{r.errors.join("; ") || "✓"}</td></tr>))}</tbody>
+              <tr key={i}><td><pre>{JSON.stringify(r.before, null, 1)}</pre></td><td><pre>{JSON.stringify(r.after, null, 1)}</pre></td><td>{r.errors.length ? <span className="errTxt">{r.errors.join("; ")}</span> : <span className="tag approved">✓ valid</span>}</td></tr>))}</tbody>
           </table></div>
         </>)}
+        <Nav back={1} next={3} nextLabel="Continue to Dashboard" ready={!!applied} hint="Approve the flagged mappings and apply them first." />
       </section>
 
-      <section>
+      <section className={`screen${view === 3 ? " on" : ""}`}>
         <StepHeader n={3} title="Demo: customer dashboard" saved={s3Saved} setSaved={setS3Saved} status={s3.status} error={s3.error} onRun={runStep3} runLabel="Build dashboard" disabled={!applied} />
         {!applied && <p className="muted">Apply the approved mapping in Step 2 first.</p>}
         {applied && s3.terms && <Dashboard rows={valid} terms={s3.terms} />}
+        <Nav back={2} />
       </section>
     </main>
   );
