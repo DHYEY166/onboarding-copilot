@@ -100,9 +100,24 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
 
   return (
     <main>
-      <header>
+      <header className="hero">
+        <div className="eyebrow">Forward deployed engineering · Build Before Dark</div>
         <h1>Customer Onboarding Copilot</h1>
-        <p className="muted">Discovery → Integration → Demo. The AI reads and proposes; code transforms and validates; a human approves anything uncertain. All data is fictional.</p>
+        <p className="tagline">From a messy customer call to a working demo. The AI does the grunt work; a human approves anything it isn&apos;t sure about.</p>
+        <div className="chips">{["eve agent", "AI Gateway · Claude Opus 5.5", "Vercel Sandbox", "Next.js on Vercel"].map((c) => <span className="chip" key={c}>{c}</span>)}</div>
+        <ol className="stepper">
+          {[
+            { n: 1, label: "Discovery", sub: "Gaps & questions", done: !!s1.data, busy: s1.status === "loading" },
+            { n: 2, label: "Integration", sub: s2.mappings && !applied ? (pending ? `${pending} awaiting approval` : "Ready to apply") : "Map & validate", done: !!applied, busy: s2.status === "loading" || applying },
+            { n: 3, label: "Dashboard", sub: "In their language", done: !!(applied && s3.terms), busy: s3.status === "loading" },
+          ].map((st, i, all) => {
+            const active = !st.done && all.slice(0, i).every((x) => x.done);
+            return <li key={st.n} className={st.done ? "done" : active ? "active" : ""}>
+              <span className="dot">{st.done ? "✓" : st.n}</span>
+              <span><b>{st.label}</b><small>{st.busy ? "Working…" : st.done ? "Complete" : st.sub}</small></span>
+            </li>;
+          })}
+        </ol>
       </header>
 
       <section>
@@ -142,11 +157,11 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
         {s2Saved && !sampleData && <p className="note">Saved results only match the sample data, so the eve agent will map your file live.</p>}
         <p className="muted">Input: <code>{data.name}</code> ({rows.length} rows, {prof.length} columns) → target <code>{schema.name}</code> ({schema.fields.length} fields). Flag rule (code): confidence &lt; <b>{THRESHOLD}</b>, &gt;10% empty, or nested JSON.</p>
         {s2.mappings && (<>
-          <table>
+          <div className="scroll"><table className="maptable">
             <thead><tr><th>Source</th><th>Target</th><th>Transform</th><th>Confidence</th><th>Reason</th><th>Review</th></tr></thead>
             <tbody>{s2.mappings.map((m, i) => (
               <tr key={i} className={flags[i].length ? (approved[i] ? "ok" : "flag") : ""}>
-                <td><code>{m.source}</code></td>
+                <td><code>{m.source}</code>{flags[i].length > 0 && !approved[i] && <div><span className="tag flagged">⚑ flagged</span></div>}</td>
                 <td>{flags[i].length ? (
                   <select value={m.target ?? ""} onChange={(e) => edit(i, { ...m, target: (e.target.value || null) as Mapping["target"] })}>
                     <option value="">(drop)</option>{TARGET_FIELDS.map((f) => <option key={f}>{f}</option>)}
@@ -157,13 +172,13 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
                   {flags[i].length > 0 && m.transform.op === "parse_money" && (
                     <div>CAD→USD rate: <input type="number" step="0.01" placeholder="none" value={m.transform.cad_to_usd ?? ""} onChange={(e) => edit(i, { ...m, transform: { op: "parse_money", cad_to_usd: e.target.value ? Number(e.target.value) : null } })} /></div>)}
                 </td>
-                <td><b>{m.confidence.toFixed(2)}</b></td>
+                <td><div className="conf"><b>{m.confidence.toFixed(2)}</b><span className="bar"><i style={{ width: `${Math.round(m.confidence * 100)}%` }} className={m.confidence < THRESHOLD ? "low" : m.confidence < 0.9 ? "mid" : "high"} /></span></div></td>
                 <td className="small">{m.reason}{flags[i].length > 0 && <div className="flagtxt">⚑ {flags[i].join("; ")}</div>}</td>
-                <td>{flags[i].length ? (approved[i] ? <span className="okTxt">✓ approved</span> : <button className="small" onClick={() => setApproved((a) => ({ ...a, [i]: true }))}>Approve</button>) : <span className="muted">auto</span>}</td>
+                <td>{flags[i].length ? (approved[i] ? <span className="tag approved">✓ approved</span> : <button className="small" onClick={() => setApproved((a) => ({ ...a, [i]: true }))}>Approve</button>) : <span className="tag auto">auto</span>}</td>
               </tr>))}</tbody>
-          </table>
+          </table></div>
           <details><summary>Transform code (runs as code, not by the AI)</summary><pre>{renderCode(s2.mappings)}</pre></details>
-          <div className="row">
+          <div className="row applybar">
             <button className="primary" disabled={pending > 0 || applying} onClick={applyNow}>{applying ? "Running transform…" : `Apply mapping to ${rows.length} rows`}</button>
             <span className={pending ? "flagtxt" : "okTxt"}>{pending ? `${pending} flagged mapping(s) waiting for approval` : "All flagged mappings approved"}</span>
           </div>
@@ -172,7 +187,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
           <p>{applied.ranIn === "sandbox"
             ? <span className="badge sb">Ran in Vercel Sandbox{applied.ms ? ` · ${(applied.ms / 1000).toFixed(1)}s` : ""}</span>
             : <span className="badge fb" title={applied.fallbackReason}>Ran {applied.ranIn} (fallback{applied.fallbackReason ? `: ${applied.fallbackReason.slice(0, 80)}` : ""})</span>}</p>
-          <p><b>{rows.length - applied.failed}</b> rows valid, <b className="flagtxt">{applied.failed}</b> rows fail validation.</p>
+          <p className="result"><b className="okNum">{rows.length - applied.failed}</b> rows valid, <b className="flagtxt">{applied.failed}</b> rows fail validation.</p>
           {applied.topReasons.length > 0 && <ul className="small">{applied.topReasons.map(([r, n]) => <li key={r}>{n} × {r}</li>)}</ul>}
           <h3>Before / after (first 5 rows)</h3>
           <div className="scroll"><table className="small">
@@ -208,11 +223,12 @@ function Dashboard({ rows, terms }: { rows: TargetRow[]; terms: Terms }) {
       <h3>{terms.title}</h3>
       <div className="row">{Object.entries(byStatus).map(([s, n]) => <div className="kpi" key={s}><b>{n}</b><span>{terms.status_labels[s] ?? s} {terms.entity}</span></div>)}</div>
       <h4>{terms.spend} by {terms.lane} (top 8)</h4>
-      <svg width="100%" viewBox={`0 0 600 ${top.length * 28}`} role="img" aria-label="spend by lane">
+      <svg width="100%" viewBox={`0 0 600 ${top.length * 28}`} role="img" aria-label="spend by lane" className="chart">
+        <defs><linearGradient id="barg" x1="0" x2="1"><stop offset="0" stopColor="#3b82f6" /><stop offset="1" stopColor="#8b5cf6" /></linearGradient></defs>
         {top.map(([k, v], i) => (<g key={k} transform={`translate(0 ${i * 28})`}>
-          <text x="0" y="17" fontSize="12">{k}</text>
-          <rect x="190" y="4" height="18" width={(v.spend / max) * 330} fill="#2563eb" rx="3" />
-          <text x={196 + (v.spend / max) * 330} y="17" fontSize="12">{usd(v.spend)}</text></g>))}
+          <text x="0" y="17" fontSize="12" fill="#a1a1aa">{k}</text>
+          <rect x="190" y="4" height="18" width={(v.spend / max) * 330} fill="url(#barg)" rx="4" />
+          <text x={196 + (v.spend / max) * 330} y="17" fontSize="12" fill="#ededed" fontWeight="600">{usd(v.spend)}</text></g>))}
       </svg>
       <table className="small"><thead><tr><th>{terms.lane}</th><th>{terms.entity}</th><th>{terms.spend}</th></tr></thead>
         <tbody>{[...lanes.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v.n}</td><td>{usd(v.spend)}</td></tr>)}</tbody></table>

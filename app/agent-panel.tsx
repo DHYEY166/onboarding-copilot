@@ -28,7 +28,7 @@ export default function AgentPanel({ data, onMappings, onError }: { data?: strin
   return (
     <div className="agent">
       <div className="row">
-        <b>eve agent</b>
+        <b className="agentName"><span className="pulse" />eve agent</b>
         <button disabled={agent.status !== "idle"} onClick={() => { agent.newSession(); void agent.send(data
           ? `Map the customer's uploaded export onto the target schema, then apply it.\n<customer_data>\n${data.slice(0, 60_000)}\n</customer_data>`
           : "Map the customer's sample export onto the target schema, then apply it."); }}>
@@ -43,7 +43,7 @@ export default function AgentPanel({ data, onMappings, onError }: { data?: strin
       </ol>
       {pending.map(({ interactionId, request }) => (
         <div className="approval" key={interactionId}>
-          <b>⏸ Agent paused for your approval</b>
+          <b className="approvalTitle">⏸ Agent paused for your approval</b>
           <p>{request.prompt}</p>
           <div className="row">
             {request.options?.map((o) => (
