@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useEveAgent } from "eve/react";
 import { openInteractions } from "eve/events";
 import { MappingProposal, type Mapping } from "@/lib/schema";
@@ -10,6 +10,7 @@ import { MappingProposal, type Mapping } from "@/lib/schema";
  */
 export default function AgentPanel({ data, onMappings, onError }: { data?: string; onMappings: (m: Mapping[]) => void; onError: (msg: string) => void }) {
   const agent = useEveAgent();
+  const [reply, setReply] = useState("");
   const started = agent.messages.length > 0;
   const parts = agent.messages.flatMap((m) => (m.role === "assistant" ? m.parts : []));
   const tools = parts.filter((p) => p.type === "tool");
@@ -53,6 +54,12 @@ export default function AgentPanel({ data, onMappings, onError }: { data?: strin
         </div>
       ))}
       {texts.length > 0 && <div className="small agenttext">{texts.map((p, i) => p.type === "text" && <p key={p.id ?? i}>{p.text}</p>)}</div>}
+      {started && pending.length === 0 && (
+        <div className="row agentReply">
+          <input className="input" style={{ flex: 1, margin: 0 }} placeholder="Reply to the agent (e.g. answer its question, give an FX rate)" value={reply} onChange={(e) => setReply(e.target.value)} disabled={agent.status !== "idle"} />
+          <button className="small" disabled={agent.status !== "idle" || !reply.trim()} onClick={() => { void agent.send(reply.trim()); setReply(""); }}>Send reply</button>
+        </div>
+      )}
     </div>
   );
 }
