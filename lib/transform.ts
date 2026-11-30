@@ -130,3 +130,13 @@ export function renderCode(mappings: Mapping[]): string {
     return `out.${m.target} = ${op}(row[${JSON.stringify(m.source)}]${a});`;
   }).join("\n");
 }
+
+/** Accepts CSV text or a JSON array of objects (nested values are kept as JSON strings). */
+export function parseData(text: string): Raw[] {
+  const t = text.trim();
+  if (!t.startsWith("[")) return parseCsv(t + "\n");
+  const arr = JSON.parse(t);
+  if (!Array.isArray(arr)) throw new Error("JSON must be an array of objects");
+  return arr.map((o: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v).trim()])));
+}

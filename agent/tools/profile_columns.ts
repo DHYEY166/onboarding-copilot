@@ -1,14 +1,14 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { SAMPLE_CSV } from "../../lib/sample-data";
 import schema from "../../data/target-schema.json";
-import { parseCsv, profile } from "../../lib/transform";
+import { profile } from "../../lib/transform";
+import { rowsFromContext } from "../lib-data";
 
 export default defineTool({
-  description: "Profile the customer's CSV export: column names, empty rate and sample values, plus the target schema (types, required flags, allowed enum values). Call this first.",
+  description: "Profile the customer's data export (the <customer_data> in the conversation, or the sample export if none): column names, empty rate and sample values, plus the target schema (types, required flags, allowed enum values). Call this first.",
   inputSchema: z.object({}),
-  async execute() {
-    const rows = parseCsv(SAMPLE_CSV);
-    return { rowCount: rows.length, columns: profile(rows), targetSchema: schema.fields };
+  async execute(_input, ctx) {
+    const { rows, source } = rowsFromContext(ctx.messages);
+    return { dataset: source, rowCount: rows.length, columns: profile(rows), targetSchema: schema.fields };
   },
 });
