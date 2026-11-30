@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
 import AgentPanel from "./agent-panel";
+import { EXAMPLES } from "@/lib/sample-data";
 import { Discovery, Mapping, MappingProposal, TARGET_FIELDS, Terms, TargetRow } from "@/lib/schema";
 import { THRESHOLD, applyMappings, flagReasons, parseData, profile, renderCode } from "@/lib/transform";
 
@@ -108,6 +109,10 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
         <StepHeader n={1} title="Discovery: gap finder" saved={s1Saved} setSaved={setS1Saved} status={s1.status} error={s1.error} onRun={runStep1} runLabel="Find gaps" />
         <div className="row">
           <button className="small" onClick={() => { setText(transcript); setS1({ status: "idle" }); }}>Load sample transcript</button>
+          <select className="small" value="" onChange={(e) => { const ex = EXAMPLES.find((x) => x.id === e.target.value); if (ex) { setText(ex.text.trimEnd()); setS1({ status: "idle" }); } }}>
+            <option value="">Load example…</option>
+            {EXAMPLES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+          </select>
           <label className="small">Upload .txt / .md: <input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={(e) => readFile(e.target.files?.[0], (t) => { setText(t); setS1({ status: "idle" }); })} /></label>
           <span className="muted small">{sampleText ? "Using the sample transcript" : "Using your transcript"} ({lines.length} lines)</span>
         </div>

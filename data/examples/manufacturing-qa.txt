@@ -1,0 +1,16 @@
+Ironvale Components x Acme - Discovery Call (fictional)
+Attendees: Luis Romero (Ironvale, Quality Manager), Hana Sato (Ironvale, OT Engineer), FDE (Acme)
+FDE: What's the quality problem today?
+Luis: Defects get caught too late. We want to catch bad parts earlier.
+Luis: Something that flags weird readings on the line, make it smart.
+Hana: Each station writes measurements to a historian; we can export CSV per shift.
+Luis: Any flagged part should stop the line immediately.
+Hana: Stopping the line costs about $8,000 an hour, so supervisors decide stops.
+Luis: Tolerances are in the drawings, some in millimetres, older ones in inches.
+FDE: Which lines first?
+Luis: Line 2, it has the most scrap.
+Hana: Sensor clocks drift, timestamps can be off by a few minutes between stations.
+Luis: I want a daily scrap rate by part number.
+FDE: Who reviews defects now?
+Luis: Inspectors at the end of the line, sampling one in fifty.
+Luis: Can we show the plant manager something this quarter?

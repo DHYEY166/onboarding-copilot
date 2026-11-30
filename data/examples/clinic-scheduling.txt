@@ -1,0 +1,17 @@
+Brightside Family Clinics x Acme - Discovery Call (fictional)
+Attendees: Dana Ortiz (Brightside, Practice Manager), Sam Lee (Brightside, IT), FDE (Acme)
+FDE: What problem are we solving first?
+Dana: No-shows are killing us. We want patients to book easier and actually show up.
+Dana: Something smart that fills empty slots. Make the schedule just work.
+Sam: Our scheduling system exports appointments as a CSV every hour.
+Dana: Reminders should go out by text, that's what patients read.
+Sam: Some providers have 15-minute slots, some have 20, it depends on the location.
+Dana: Every patient should be able to self-book any provider.
+Dana: Oh, but new patients have to see Dr. Patel or Dr. Gomez first, always.
+FDE: Which locations are in scope?
+Dana: All four clinics. The pediatric one is the busiest.
+Sam: Phone numbers are sometimes missing, older records only have email.
+Dana: We want to see no-show rate by clinic every week.
+FDE: Anything about who can see appointment details?
+Sam: Front desk staff see everything today. It's fine.
+Dana: Can we pilot next month?

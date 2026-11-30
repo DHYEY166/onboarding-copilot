@@ -1,0 +1,16 @@
+Northwind Outfitters x Acme - Discovery Call (fictional)
+Attendees: Jo Kim (Northwind, Merchandising), Ravi Shah (Northwind, IT), FDE (Acme)
+FDE: What's the main problem?
+Jo: We run out of best sellers and drown in stuff nobody buys.
+Jo: We want smarter inventory. Something that tells stores what to reorder.
+Ravi: Each store POS uploads sales at close of business; the warehouse system is separate.
+Jo: Reorder suggestions should be fully automatic, stores don't have time to review.
+Ravi: SKUs differ between online and stores for the same product.
+Jo: Store managers must sign off on any order over 200 units.
+FDE: How many stores?
+Jo: Forty-two, and the seasonal pop-ups in summer.
+Ravi: Returns are recorded as negative sales, sometimes on a different day.
+Jo: I want to see weeks of cover by category.
+FDE: Any constraints from suppliers?
+Jo: Some suppliers have minimum order quantities, it varies.
+Jo: Can we get a first version before the holiday season?

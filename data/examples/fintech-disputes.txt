@@ -1,0 +1,16 @@
+Lumen Pay x Acme - Discovery Call (fictional)
+Attendees: Priya Nair (Lumen, Head of Ops), Marco Ruiz (Lumen, Eng), FDE (Acme)
+FDE: What does success look like?
+Priya: Disputes take too long. We want them handled faster and with less back-and-forth.
+Priya: Ideally the system just figures out which disputes are legit.
+Marco: Disputes come in from the card network as a daily file, plus emails from merchants.
+Priya: Every dispute must be auto-resolved within 24 hours, no human touch.
+Marco: Evidence like receipts arrives as PDFs, sometimes days later.
+Priya: Our analysts should review anything over $500 before we decide.
+FDE: How are dispute reasons coded?
+Marco: Network reason codes, but merchants describe them in free text too.
+Priya: We need a weekly view of win rate by merchant.
+Marco: Amounts are in minor units in the file, cents mostly, yen for Japan.
+FDE: Who owns the final decision today?
+Priya: The analyst team. They're overloaded.
+Priya: Let's make it simple and get something running in two weeks.

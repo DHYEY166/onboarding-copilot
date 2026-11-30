@@ -1,0 +1,16 @@
+Crestline Software x Acme - Discovery Call (fictional)
+Attendees: Mei Chen (Crestline, People Ops), Tom Becker (Crestline, IT), FDE (Acme)
+FDE: What should onboarding look like?
+Mei: New hires feel lost the first week. We want a smoother experience.
+Mei: Laptops, accounts, training, all of it should just be ready on day one.
+Tom: Hires come from our HRIS as a nightly export; start dates change a lot.
+Mei: Managers shouldn't have to do anything, it should all be automated.
+Tom: Access to finance systems needs manager approval, that's an audit rule.
+Mei: Contractors and full-time employees get different tools.
+FDE: How many hires per month?
+Mei: About sixty, more in September.
+Tom: Some hires are remote in Canada and the UK, so shipping laptops takes longer.
+Mei: I want to see onboarding completion by team.
+FDE: What happens when someone's start date moves?
+Mei: Today someone notices and emails IT. Usually.
+Mei: Let's keep it simple and launch for the next cohort.

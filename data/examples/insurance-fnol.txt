@@ -1,0 +1,16 @@
+Harbor Mutual x Acme - Discovery Call (fictional)
+Attendees: Greg Holm (Harbor, Claims Director), Aisha Bello (Harbor, Data), FDE (Acme)
+FDE: Where does first notice of loss hurt today?
+Greg: Intake is slow. Adjusters re-key everything from calls and web forms.
+Greg: We want claims to just flow to the right adjuster quickly.
+Aisha: Web form submissions land in a JSON feed; phone calls are transcribed overnight.
+Greg: All auto claims under $2,000 should be fast-tracked automatically.
+Aisha: Policy numbers in the form are free text, people type them every which way.
+Greg: Actually, every claim needs a coverage check by an adjuster before any payment.
+FDE: How do you route today?
+Greg: By region and line of business, roughly. Senior adjusters take the complex ones.
+Aisha: Photos are attached as links that expire after seven days.
+Greg: I want a dashboard of claims by status and age.
+FDE: Any timing commitments?
+Greg: We just want it faster. The regulators are watching cycle time.
+Aisha: We can share a month of historical claims for testing.
