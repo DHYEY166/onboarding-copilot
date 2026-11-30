@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useState } from "react";
 import AgentPanel from "./agent-panel";
 import { Discovery, Mapping, MappingProposal, TARGET_FIELDS, Terms, TargetRow } from "@/lib/schema";
-import { THRESHOLD, applyMappings, flagReasons, parseCsv, profile, renderCode } from "@/lib/transform";
+import { THRESHOLD, applyMappings, flagReasons, parseData, profile, renderCode } from "@/lib/transform";
 
 type Fixtures = { step1: Discovery; step2: { mappings: Mapping[] }; step3: Terms };
 type Status = "idle" | "loading" | "done" | "error";
@@ -33,16 +33,21 @@ function StepHeader(p: { n: number; title: string; saved: boolean; setSaved: (v:
 }
 
 export default function Copilot({ transcript, csv, schema, fixtures }: { transcript: string; csv: string; schema: SchemaFile; fixtures: Fixtures }) {
-  const rows = useMemo(() => parseCsv(csv), [csv]);
+  const [text, setText] = useState(transcript);
+  const [data, setData] = useState({ name: "ridgeline_export.csv (sample)", text: csv });
+  const sampleText = text === transcript, sampleData = data.text === csv;
+  const parsedData = useMemo(() => { try { return { rows: parseData(data.text), error: "" }; } catch (e) { return { rows: [], error: (e as Error).message }; } }, [data.text]);
+  const rows = parsedData.rows;
   const prof = useMemo(() => profile(rows), [rows]);
-  const lines = transcript.split("\n");
+  const lines = text.split("\n");
+  const readFile = (f: File | undefined, done: (t: string) => void) => { if (f) void f.text().then(done); };
 
   // Step 1
   const [s1Saved, setS1Saved] = useState(true);
   const [s1, setS1] = useState<{ status: Status; data?: Discovery; error?: string }>({ status: "idle" });
   const runStep1 = async () => {
     setS1({ status: "loading" });
-    try { setS1({ status: "done", data: await run(s1Saved, fixtures.step1, "/api/discovery", { transcript }, (x) => Discovery.parse(x)) }); }
+    try { setS1({ status: "done", data: await run(s1Saved && sampleText, fixtures.step1, "/api/discovery", { transcript: text }, (x) => Discovery.parse(x)) }); }
     catch (e) { setS1({ status: "error", error: (e as Error).message }); }
   };
 
@@ -58,7 +63,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
     setApplying(true);
     try {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 35_000);
-      const res = await fetch("/api/transform", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mappings: s2.mappings }), signal: ctl.signal });
+      const res = await fetch("/api/transform", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mappings: s2.mappings, data: sampleData ? undefined : data.text }), signal: ctl.signal });
       clearTimeout(t);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setApplied(await res.json());
@@ -87,7 +92,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
   const [s3, setS3] = useState<{ status: Status; terms?: Terms; error?: string }>({ status: "idle" });
   const runStep3 = async () => {
     setS3({ status: "loading" });
-    try { setS3({ status: "done", terms: await run(s3Saved, fixtures.step3, "/api/terms", { discovery: s1.data ?? fixtures.step1 }, (x) => Terms.parse(x)) }); }
+    try { setS3({ status: "done", terms: await run(s3Saved && sampleText, fixtures.step3, "/api/terms", { transcript: text, discovery: s1.data ?? fixtures.step1 }, (x) => Terms.parse(x)) }); }
     catch (e) { setS3({ status: "error", error: (e as Error).message }); }
   };
   const valid = (applied?.results ?? []).filter((r) => !r.errors.length).map((r) => r.after as TargetRow);
@@ -101,9 +106,13 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
 
       <section>
         <StepHeader n={1} title="Discovery: gap finder" saved={s1Saved} setSaved={setS1Saved} status={s1.status} error={s1.error} onRun={runStep1} runLabel="Find gaps" />
-        <details><summary>Call transcript ({lines.length} lines)</summary>
-          <ol className="transcript">{lines.map((l, i) => <li key={i}>{l}</li>)}</ol>
-        </details>
+        <div className="row">
+          <button className="small" onClick={() => { setText(transcript); setS1({ status: "idle" }); }}>Load sample transcript</button>
+          <label className="small">Upload .txt / .md: <input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={(e) => readFile(e.target.files?.[0], (t) => { setText(t); setS1({ status: "idle" }); })} /></label>
+          <span className="muted small">{sampleText ? "Using the sample transcript" : "Using your transcript"} ({lines.length} lines)</span>
+        </div>
+        <textarea className="input" rows={8} value={text} onChange={(e) => { setText(e.target.value); setS1({ status: "idle" }); }} placeholder="Paste a call transcript or requirements spec" />
+        {s1Saved && !sampleText && <p className="note">Saved results only match the sample transcript, so your transcript will be analyzed live by the AI.</p>}
         {s1.data && (
           <div className="grid3">
             <div><h3>Requirements</h3>{s1.data.requirements.map((r) => (
@@ -118,9 +127,15 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
       </section>
 
       <section>
-        <StepHeader n={2} title="Integration: schema mapper" saved={s2Saved} setSaved={(v) => { setS2Saved(v); setS2({ status: "idle" }); setApplied(null); }} status={s2.status} error={s2.error} onRun={runStep2} runLabel="Propose mapping" disabled={!s2Saved} />
-        {!s2Saved && <AgentPanel onMappings={onAgentMappings} onError={onAgentError} />}
-        <p className="muted">Input: <code>ridgeline_export.csv</code> ({rows.length} rows, {prof.length} columns) → target <code>{schema.name}</code> ({schema.fields.length} fields). Flag rule (code): confidence &lt; <b>{THRESHOLD}</b>, &gt;10% empty, or nested JSON.</p>
+        <StepHeader n={2} title="Integration: schema mapper" saved={s2Saved} setSaved={(v) => { setS2Saved(v); setS2({ status: "idle" }); setApplied(null); }} status={s2.status} error={s2.error} onRun={runStep2} runLabel="Propose mapping" disabled={!s2Saved || !sampleData} />
+        {(!s2Saved || !sampleData) && rows.length > 0 && <AgentPanel key={data.text.length + data.name} data={sampleData ? undefined : data.text} onMappings={onAgentMappings} onError={onAgentError} />}
+        <div className="row">
+          <button className="small" onClick={() => { setData({ name: "ridgeline_export.csv (sample)", text: csv }); setS2({ status: "idle" }); setApplied(null); }}>Load sample data</button>
+          <label className="small">Upload CSV / JSON: <input type="file" accept=".csv,.json,text/csv,application/json" onChange={(e) => { const f = e.target.files?.[0]; readFile(f, (t) => { setData({ name: f!.name, text: t }); setS2({ status: "idle" }); setApplied(null); }); }} /></label>
+        </div>
+        {parsedData.error && <p className="error">Could not read {data.name}: {parsedData.error}</p>}
+        {s2Saved && !sampleData && <p className="note">Saved results only match the sample data, so the eve agent will map your file live.</p>}
+        <p className="muted">Input: <code>{data.name}</code> ({rows.length} rows, {prof.length} columns) → target <code>{schema.name}</code> ({schema.fields.length} fields). Flag rule (code): confidence &lt; <b>{THRESHOLD}</b>, &gt;10% empty, or nested JSON.</p>
         {s2.mappings && (<>
           <table>
             <thead><tr><th>Source</th><th>Target</th><th>Transform</th><th>Confidence</th><th>Reason</th><th>Review</th></tr></thead>

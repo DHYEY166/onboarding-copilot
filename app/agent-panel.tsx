@@ -8,7 +8,7 @@ import { MappingProposal, type Mapping } from "@/lib/schema";
  * Live Step 2: drives the eve agent. The agent profiles columns, proposes mappings and calls
  * apply_mapping; eve pauses that call for a person when code finds unapproved flagged mappings.
  */
-export default function AgentPanel({ onMappings, onError }: { onMappings: (m: Mapping[]) => void; onError: (msg: string) => void }) {
+export default function AgentPanel({ data, onMappings, onError }: { data?: string; onMappings: (m: Mapping[]) => void; onError: (msg: string) => void }) {
   const agent = useEveAgent();
   const started = agent.messages.length > 0;
   const parts = agent.messages.flatMap((m) => (m.role === "assistant" ? m.parts : []));
@@ -29,7 +29,9 @@ export default function AgentPanel({ onMappings, onError }: { onMappings: (m: Ma
     <div className="agent">
       <div className="row">
         <b>eve agent</b>
-        <button disabled={agent.status !== "idle"} onClick={() => { agent.newSession(); void agent.send("Map the customer's export onto the target schema, then apply it."); }}>
+        <button disabled={agent.status !== "idle"} onClick={() => { agent.newSession(); void agent.send(data
+          ? `Map the customer's uploaded export onto the target schema, then apply it.\n<customer_data>\n${data.slice(0, 60_000)}\n</customer_data>`
+          : "Map the customer's sample export onto the target schema, then apply it."); }}>
           {started ? "Run agent again" : "Run agent"}
         </button>
         <span className="muted small">status: {agent.status}</span>
