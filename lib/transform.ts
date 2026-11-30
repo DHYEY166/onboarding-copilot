@@ -38,7 +38,7 @@ export function profile(rows: Raw[]): Profile[] {
       column,
       nullRate: rows.length ? 1 - filled.length / rows.length : 0,
       looksJson: filled.length > 0 && filled.every((v) => v.startsWith("{")),
-      samples: [...new Set(filled)].slice(0, 3),
+      samples: [...new Set(filled)].slice(0, 8),
     };
   });
 }
