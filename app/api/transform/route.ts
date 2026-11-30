@@ -14,8 +14,8 @@ async function runInSandbox(mappings: Mapping[]): Promise<Out> {
   const sandbox = await Sandbox.create({ resources: { vcpus: 1 }, timeout: 60_000, persistent: false, networkPolicy: "deny-all" });
   try {
     await sandbox.writeFiles([
-      { path: "runner.js", content: Buffer.from(RUNNER_JS) },
-      { path: "input.json", content: Buffer.from(JSON.stringify({ csv: SAMPLE_CSV, mappings })) },
+      { path: "/vercel/sandbox/runner.js", content: Buffer.from(RUNNER_JS) },
+      { path: "/vercel/sandbox/input.json", content: Buffer.from(JSON.stringify({ csv: SAMPLE_CSV, mappings })) },
     ]);
     const r = await sandbox.runCommand("node", ["/vercel/sandbox/runner.js"]);
     if (r.exitCode !== 0) throw new Error(`runner exit ${r.exitCode}: ${(await r.stderr()).slice(0, 300)}`);
