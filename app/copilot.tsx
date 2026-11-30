@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
 import AgentPanel from "./agent-panel";
+import { MODEL } from "@/lib/config";
 import { EXAMPLES } from "@/lib/sample-data";
 import { Discovery, Mapping, MappingProposal, TARGET_FIELDS, Terms, TargetRow } from "@/lib/schema";
 import { THRESHOLD, applyMappings, flagReasons, parseData, profile, renderCode } from "@/lib/transform";
@@ -12,12 +13,16 @@ type SchemaFile = { name: string; fields: { name: string; type: string; required
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Saved mode returns the fixture; live mode calls the API route (errors surface per step). */
-async function run<T>(saved: boolean, fixture: T, url: string, body: unknown, parse: (x: unknown) => T): Promise<T> {
-  if (saved) { await wait(400); return fixture; }
+type TraceInfo = { model: string; ms: number; inputTokens?: number; outputTokens?: number; fallbackUsed: boolean } | null;
+const k = (n?: number) => (n == null ? "?" : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const traceText = (t: TraceInfo) => (t ? `Live · ${t.model}${t.fallbackUsed ? " (fallback)" : ""} · ${(t.ms / 1000).toFixed(1)}s · ${k(t.inputTokens)} in / ${k(t.outputTokens)} out` : "Saved result · no AI call");
+
+async function run<T>(saved: boolean, fixture: T, url: string, body: unknown, parse: (x: unknown) => T, onTrace?: (t: TraceInfo) => void): Promise<T> {
+  if (saved) { await wait(400); onTrace?.(null); return fixture; }
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
-  return parse(json);
+  const out = parse(json); onTrace?.(json._trace ?? null); return out;
 }
 
 function StepHeader(p: { n: number; title: string; saved: boolean; setSaved: (v: boolean) => void; status: Status; error?: string; onRun: () => void; runLabel: string; disabled?: boolean }) {
@@ -45,10 +50,12 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
 
   // Step 1
   const [s1Saved, setS1Saved] = useState(true);
+  const [t1, setT1] = useState<TraceInfo | undefined>(undefined);
+  const [t3, setT3] = useState<TraceInfo | undefined>(undefined);
   const [s1, setS1] = useState<{ status: Status; data?: Discovery; error?: string }>({ status: "idle" });
   const runStep1 = async () => {
     setS1({ status: "loading" });
-    try { setS1({ status: "done", data: await run(s1Saved && sampleText, fixtures.step1, "/api/discovery", { transcript: text }, (x) => Discovery.parse(x)) }); }
+    try { setS1({ status: "done", data: await run(s1Saved && sampleText, fixtures.step1, "/api/discovery", { transcript: text }, (x) => Discovery.parse(x), setT1) }); }
     catch (e) { setS1({ status: "error", error: (e as Error).message }); }
   };
 
@@ -93,7 +100,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
   const [s3, setS3] = useState<{ status: Status; terms?: Terms; error?: string }>({ status: "idle" });
   const runStep3 = async () => {
     setS3({ status: "loading" });
-    try { setS3({ status: "done", terms: await run(s3Saved && sampleText, fixtures.step3, "/api/terms", { transcript: text, discovery: s1.data ?? fixtures.step1 }, (x) => Terms.parse(x)) }); }
+    try { setS3({ status: "done", terms: await run(s3Saved && sampleText, fixtures.step3, "/api/terms", { transcript: text, discovery: s1.data ?? fixtures.step1 }, (x) => Terms.parse(x), setT3) }); }
     catch (e) { setS3({ status: "error", error: (e as Error).message }); }
   };
   // Wizard: one step on screen at a time; every step stays mounted so state is preserved.
@@ -153,6 +160,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
               <div className="card" key={k.id}><b>{k.id}</b> <span className={`pill sev-${k.severity}`}>{k.severity}</span> {k.description} <span className="cite">L{k.lines.join(", L")}</span></div>))}</div>
           </div>
         )}
+        {s1.status === "done" && t1 !== undefined && <div className="trace">{traceText(t1)}</div>}
         <Nav next={2} nextLabel="Continue to Integration" ready={!!s1.data} hint="Run “Find gaps” first, or jump ahead with the steps above." />
       </section>
 
@@ -206,6 +214,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
               <tr key={i}><td><pre>{JSON.stringify(r.before, null, 1)}</pre></td><td><pre>{JSON.stringify(r.after, null, 1)}</pre></td><td>{r.errors.length ? <span className="errTxt">{r.errors.join("; ")}</span> : <span className="tag approved">✓ valid</span>}</td></tr>))}</tbody>
           </table></div>
         </>)}
+        {s2.mappings && <div className="trace">{s2Saved && sampleData ? "Saved result · no AI call" : `Live · eve agent · ${MODEL}`}{applied ? ` · transform ran ${applied.ranIn === "sandbox" ? "in Vercel Sandbox" : applied.ranIn} · ${((applied.ms ?? 0) / 1000).toFixed(1)}s` : ""}</div>}
         <Nav back={1} next={3} nextLabel="Continue to Dashboard" ready={!!applied} hint="Approve the flagged mappings and apply them first." />
       </section>
 
@@ -213,6 +222,7 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
         <StepHeader n={3} title="Demo: customer dashboard" saved={s3Saved} setSaved={setS3Saved} status={s3.status} error={s3.error} onRun={runStep3} runLabel="Build dashboard" disabled={!applied} />
         {!applied && <p className="muted">Apply the approved mapping in Step 2 first.</p>}
         {applied && s3.terms && <Dashboard rows={valid} terms={s3.terms} />}
+        {applied && s3.terms && t3 !== undefined && <div className="trace">{traceText(t3)}</div>}
         <Nav back={2} />
       </section>
     </main>

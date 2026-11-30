@@ -1,0 +1,9 @@
+{
+  "ridgeline-logistics": { "file": "data/transcript.txt", "contradiction": ["pound", "kilo", "kg", "lb"], "never_stated": ["promised", "appointment", "sla", "on-time", "on time", "due date"] },
+  "clinic-scheduling": { "file": "data/examples/clinic-scheduling.txt", "contradiction": ["new patient", "patel", "gomez", "any provider"], "never_stated": ["privacy", "hipaa", "phi", "access control", "role", "permission", "consent"] },
+  "fintech-disputes": { "file": "data/examples/fintech-disputes.txt", "contradiction": ["$500", "500", "analyst", "no human"], "never_stated": ["deadline", "network", "audit", "regulat", "compliance", "time limit", "response window", "evidence"] },
+  "insurance-fnol": { "file": "data/examples/insurance-fnol.txt", "contradiction": ["coverage", "fast-track", "fast track", "2,000", "2000"], "never_stated": ["cycle time", "sla", "target", "regulat", "deadline", "time limit"] },
+  "manufacturing-qa": { "file": "data/examples/manufacturing-qa.txt", "contradiction": ["stop", "supervisor"], "never_stated": ["threshold", "defin", "baseline", "tolerance", "traceab", "what counts", "anomal"] },
+  "retail-inventory": { "file": "data/examples/retail-inventory.txt", "contradiction": ["200", "sign off", "sign-off", "automatic"], "never_stated": ["lead time", "forecast", "safety stock", "target", "demand", "service level", "minimum order"] },
+  "saas-hr-onboarding": { "file": "data/examples/saas-hr-onboarding.txt", "contradiction": ["manager", "approval"], "never_stated": ["start date", "change", "resched", "sync", "offboard", "lead time"] }
+}

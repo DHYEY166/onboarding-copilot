@@ -22,6 +22,11 @@ The app is a 3-screen wizard (Discovery → Integration → Dashboard). Keep eve
 Backup: if anything live fails, tick "Use saved result" on that step and click its button again.
 Extra: Step 1 has a **Load example…** dropdown with six other industries (live AI) and accepts pasted or uploaded transcripts; Step 2 accepts an uploaded CSV/JSON (runs the eve agent live).
 
+# Evals and tests (if asked)
+
+- Live Step 1 eval on all 7 transcripts: **28/28 checks, 7/7 transcripts** (finds the planted contradiction and never-stated requirement, valid schema, citations point at real lines). `npm run eval`.
+- 9 unit + integration tests and GitHub Actions CI on every push. Every live call shows a trace strip (model, time, tokens, fallback).
+
 # What I built
 
 **Customer Onboarding Copilot** turns a customer discovery call and a messy data export into a working demo, with a human approving every uncertain call. Step 1 uses a single structured-output call through **Vercel AI Gateway** (Claude Opus, falling back to Haiku) to extract requirements, contradictions, never-stated requirements and risks, each citing transcript lines. Step 2 is an **eve** agent with two tools: it profiles the data and proposes a column mapping, then eve's approval policy pauses `apply_mapping` until a person approves the flagged mappings. Code, not the model, decides what gets flagged, and the transform runs as real code with zod validation inside a **Vercel Sandbox**. Step 3 shows a dashboard in the customer's own terms. Built with **Next.js on Vercel**, with saved results for every step so the demo never depends on wifi.

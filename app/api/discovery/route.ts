@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!body.success) return Response.json({ error: "Transcript missing or too long" }, { status: 400 });
   const numbered = body.data.transcript.split("\n").map((l, i) => `${i + 1}: ${l}`).join("\n");
   try {
-    return Response.json(await structured(Discovery, SYSTEM, `<transcript>\n${numbered}\n</transcript>`));
+    return Response.json(await structured("discovery", Discovery, SYSTEM, `<transcript>\n${numbered}\n</transcript>`));
   } catch (e) {
     return errorResponse(e);
   }

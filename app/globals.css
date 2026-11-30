@@ -153,3 +153,5 @@ button.cta.ready { background: #fff; color: #000; border-color: #fff; box-shadow
 button.cta.ready:hover { background: #e4e4e7; }
 @keyframes ctaPulse { 50% { box-shadow: 0 0 0 8px rgba(59,130,246,.18), 0 10px 30px -10px rgba(59,130,246,.7); } }
 .errTxt { color: #fca5a5; }
+.trace { margin-top: 14px; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--dim); padding: 6px 10px; border: 1px dashed var(--line2); border-radius: 8px; display: inline-block; }
+.trace::before { content: "◉ "; color: var(--blue); }

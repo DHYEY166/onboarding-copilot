@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const body = z.object({ transcript: z.string().max(20_000).optional(), discovery: z.unknown() }).safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Bad request" }, { status: 400 });
   try {
-    return Response.json(await structured(Terms, SYSTEM, `<transcript>\n${body.data.transcript ?? TRANSCRIPT}\n</transcript>\n<requirements>${JSON.stringify(body.data.discovery).slice(0, 8000)}</requirements>`));
+    return Response.json(await structured("terms", Terms, SYSTEM, `<transcript>\n${body.data.transcript ?? TRANSCRIPT}\n</transcript>\n<requirements>${JSON.stringify(body.data.discovery).slice(0, 8000)}</requirements>`));
   } catch (e) {
     return errorResponse(e);
   }

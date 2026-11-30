@@ -34,10 +34,14 @@ export async function POST(req: Request) {
   const started = Date.now();
   try {
     const out = await Promise.race([runInSandbox(parsed.data.mappings, data), timeout(25_000)]);
-    return Response.json({ ...out, ranIn: "sandbox", ms: Date.now() - started });
+    const ms = Date.now() - started;
+    console.log(JSON.stringify({ evt: "transform", ranIn: "sandbox", ms, rows: out.results.length, failed: out.failed }));
+    return Response.json({ ...out, ranIn: "sandbox", ms });
   } catch (e) {
     // Automatic fallback: same code, in-process. The UI shows which one ran and why.
     const out = applyMappings(parseData(data), parsed.data.mappings);
-    return Response.json({ ...out, ranIn: "in-process", fallbackReason: (e as Error).message, ms: Date.now() - started });
+    const ms = Date.now() - started;
+    console.log(JSON.stringify({ evt: "transform", ranIn: "in-process", ms, rows: out.results.length, failed: out.failed, fallbackReason: (e as Error).message.slice(0, 200) }));
+    return Response.json({ ...out, ranIn: "in-process", fallbackReason: (e as Error).message, ms });
   }
 }

@@ -1,0 +1,87 @@
+{
+  "ranAt": "2026-11-30T23:03:37.255Z",
+  "base": "https://onboarding-copilot-dvdesai06-5890s-projects.vercel.app",
+  "checksPassed": 28,
+  "checksTotal": 28,
+  "transcriptsPassed": 7,
+  "transcripts": 7,
+  "results": [
+    {
+      "id": "ridgeline-logistics",
+      "ms": 33255,
+      "status": 200,
+      "checks": {
+        "schema_valid": true,
+        "contradiction_found": true,
+        "never_stated_found": true,
+        "citations_valid": true
+      }
+    },
+    {
+      "id": "clinic-scheduling",
+      "ms": 28660,
+      "status": 200,
+      "checks": {
+        "schema_valid": true,
+        "contradiction_found": true,
+        "never_stated_found": true,
+        "citations_valid": true
+      }
+    },
+    {
+      "id": "fintech-disputes",
+      "ms": 28390,
+      "status": 200,
+      "checks": {
+        "schema_valid": true,
+        "contradiction_found": true,
+        "never_stated_found": true,
+        "citations_valid": true
+      }
+    },
+    {
+      "id": "insurance-fnol",
+      "ms": 26570,
+      "status": 200,
+      "checks": {
+        "schema_valid": true,
+        "contradiction_found": true,
+        "never_stated_found": true,
+        "citations_valid": true
+      }
+    },
+    {
+      "id": "manufacturing-qa",
+      "ms": 19310,
+      "status": 200,
+      "checks": {
+        "schema_valid": true,
+        "contradiction_found": true,
+        "never_stated_found": true,
+        "citations_valid": true
+      }
+    },
+    {
+      "id": "retail-inventory",
+      "ms": 26075,
+      "status": 200,
+      "checks": {
+        "schema_valid": true,
+        "contradiction_found": true,
+        "never_stated_found": true,
+        "citations_valid": true
+      }
+    },
+    {
+      "id": "saas-hr-onboarding",
+      "ms": 23165,
+      "status": 200,
+      "checks": {
+        "schema_valid": true,
+        "contradiction_found": true,
+        "never_stated_found": true,
+        "citations_valid": true
+      }
+    }
+  ]
+}
