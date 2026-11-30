@@ -1,0 +1,15 @@
+import { chromium } from "playwright-core";
+const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+await p.goto(process.argv[2], { waitUntil: "networkidle" });
+await p.click("text=Find gaps"); await p.waitForSelector("text=Ambiguities → questions");
+console.log("counter before:", await p.locator(".answeredCount").innerText());
+await p.fill("[aria-label='Customer answer to A1']", "Calgary depot enters kg; every other depot uses lb. Use the depot column to tell them apart.");
+await p.locator(".card.contradiction").first().locator("button:has-text('Save answer')").click();
+console.log("counter after:", await p.locator(".answeredCount").innerText());
+console.log("resolved card:", await p.locator(".card.resolved").count(), "| confirmed req:", await p.locator(".card.confirmed").innerText());
+await p.click("button:has-text('Continue to Integration')"); await p.click(".stepper li >> nth=0"); await p.waitForTimeout(400);
+console.log("persists across screens:", await p.locator(".card.resolved").count() === 1, await p.locator(".answeredCount").innerText());
+await p.locator(".card.resolved").scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+await p.screenshot({ path: process.argv[3] ?? "/workspace/resolved-card.png" });
+await b.close();

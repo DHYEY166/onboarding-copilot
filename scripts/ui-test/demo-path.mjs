@@ -34,4 +34,4 @@ log("back -> preview kept:", await vis("Before / after"), await p.locator("p:has
 await p.click(".stepper li >> nth=0"); await p.waitForTimeout(400);
 log("stepper nav -> step1 results kept:", await vis("Ambiguities → questions"));
 log("network calls:", api.join(", ") || "none");
-await b.close();
+await p.screenshot({ path: `${out}-viewport-last.png` }); await b.close();

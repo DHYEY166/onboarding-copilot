@@ -51,6 +51,10 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
   // Step 1
   const [s1Saved, setS1Saved] = useState(true);
   const [t1, setT1] = useState<TraceInfo | undefined>(undefined);
+  // Customer answers to ambiguity questions (client-only, no AI call).
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<Record<string, boolean>>({});
   const [t3, setT3] = useState<TraceInfo | undefined>(undefined);
   const [s1, setS1] = useState<{ status: Status; data?: Discovery; error?: string }>({ status: "idle" });
   const runStep1 = async () => {
@@ -152,10 +156,23 @@ export default function Copilot({ transcript, csv, schema, fixtures }: { transcr
         {s1.data && (
           <div className="grid3">
             <div><h3>Requirements</h3>{s1.data.requirements.map((r) => (
-              <div className="card" key={r.id}><b>{r.id}</b> <span className={`pill ${r.priority}`}>{r.priority}</span> {r.description} <span className="cite">L{r.lines.join(", L")}</span></div>))}</div>
-            <div><h3>Ambiguities → questions</h3>{s1.data.ambiguities.map((a) => (
-              <div className={`card ${a.type}`} key={a.id}><b>{a.id}</b> <span className="pill">{a.type.replace("_", " ")}</span> {a.point}
-                <div className="muted">Why: {a.why_it_matters}</div><div className="q">Ask: “{a.question}”</div> <span className="cite">L{a.lines.join(", L")}</span></div>))}</div>
+              <div className="card" key={r.id}><b>{r.id}</b> <span className={`pill ${r.priority}`}>{r.priority}</span> {r.description} <span className="cite">L{r.lines.join(", L")}</span></div>))}
+              {s1.data.ambiguities.filter((a) => answers[a.id]).map((a, i) => (
+                <div className="card confirmed" key={`c-${a.id}`}><b>R-C{i + 1}</b> <span className="pill confirmedPill">confirmed</span> {answers[a.id]} <span className="cite">customer answer to {a.id}</span></div>))}</div>
+            <div><h3>Ambiguities → questions</h3>
+              <div className="answeredCount">{s1.data.ambiguities.filter((a) => answers[a.id]).length} of {s1.data.ambiguities.length} questions answered</div>
+              {s1.data.ambiguities.map((a) => (
+              <div className={`card ${a.type}${answers[a.id] ? " resolved" : ""}`} key={a.id}><b>{a.id}</b> <span className="pill">{a.type.replace("_", " ")}</span> {a.point}
+                <div className="muted">Why: {a.why_it_matters}</div><div className="q">Ask: “{a.question}”</div> <span className="cite">L{a.lines.join(", L")}</span>
+                {answers[a.id] && !editing[a.id] ? (
+                  <div className="answer"><span className="tag approved">✓ Resolved</span> <span>{answers[a.id]}</span> <a href="#" className="editLink" onClick={(e) => { e.preventDefault(); setDrafts((d) => ({ ...d, [a.id]: answers[a.id] })); setEditing((x) => ({ ...x, [a.id]: true })); }}>Edit</a></div>
+                ) : (
+                  <div className="answerForm">
+                    <textarea className="input answerInput" rows={2} placeholder="Add customer answer" aria-label={`Customer answer to ${a.id}`} value={drafts[a.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [a.id]: e.target.value }))} />
+                    <button className="small" disabled={!(drafts[a.id] ?? "").trim()} onClick={() => { setAnswers((x) => ({ ...x, [a.id]: (drafts[a.id] ?? "").trim() })); setEditing((x) => ({ ...x, [a.id]: false })); }}>Save answer</button>
+                  </div>
+                )}
+              </div>))}</div>
             <div><h3>Risks</h3>{s1.data.risks.map((k) => (
               <div className="card" key={k.id}><b>{k.id}</b> <span className={`pill sev-${k.severity}`}>{k.severity}</span> {k.description} <span className="cite">L{k.lines.join(", L")}</span></div>))}</div>
           </div>
