@@ -85,7 +85,7 @@ export function parseMoney(v: string, cadToUsd: number | null): number | null {
 function getPath(v: string, path: string): string | null {
   try {
     let cur: unknown = JSON.parse(v);
-    for (const k of path.split(".")) cur = (cur as Record<string, unknown>)?.[k];
+    for (const k of path.replace(/^\$\.?/, "").split(".").filter(Boolean)) cur = (cur as Record<string, unknown>)?.[k];
     return typeof cur === "string" ? cur : null;
   } catch { return null; }
 }
@@ -97,7 +97,11 @@ export function applyOne(t: Transform, v: string): unknown {
     case "parse_weight": return parseWeight(v, t.default_unit);
     case "parse_money": return parseMoney(v, t.cad_to_usd);
     case "json_extract": return getPath(v, t.path);
-    case "value_map": return t.map[v.toLowerCase()] ?? null;
+    case "value_map": {
+      const key = v.trim().toLowerCase();
+      const hit = Object.entries(t.map).find(([k]) => k.trim().toLowerCase() === key);
+      return hit ? hit[1] : null;
+    }
   }
 }
 

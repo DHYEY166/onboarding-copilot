@@ -38,11 +38,11 @@ export type Discovery = z.infer<typeof Discovery>;
 /** Step 2 mapping contract. The model may only choose from these named transforms. */
 export const Transform = z.discriminatedUnion("op", [
   z.object({ op: z.literal("copy") }),
-  z.object({ op: z.literal("parse_date") }),
+  z.object({ op: z.literal("parse_date") }).describe("parses YYYY-MM-DD, MM/DD/YYYY and '2 Mar 2026' to YYYY-MM-DD"),
   z.object({ op: z.literal("parse_weight"), default_unit: z.enum(["lb", "kg"]) }),
-  z.object({ op: z.literal("parse_money"), cad_to_usd: z.number().positive().nullable() }),
-  z.object({ op: z.literal("json_extract"), path: z.string() }),
-  z.object({ op: z.literal("value_map"), map: z.record(z.string(), z.string()) }),
+  z.object({ op: z.literal("parse_money"), cad_to_usd: z.number().positive().nullable().describe("null unless the customer gave an FX rate") }),
+  z.object({ op: z.literal("json_extract"), path: z.string().describe("dot path inside the JSON value, e.g. from.city") }),
+  z.object({ op: z.literal("value_map"), map: z.record(z.string(), z.string()).describe("raw source value -> target value; list every distinct raw value") }),
 ]);
 export type Transform = z.infer<typeof Transform>;
 
